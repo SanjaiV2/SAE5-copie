@@ -21,86 +21,232 @@ Un sous-module permet d'inclure un dépôt Git indépendant à l'intérieur d'un
 
 
 Le dépôt principal utilise des **sous-modules Git** pour organiser le code source :
-* `sae-front/` : Code source de l'interface utilisateur (React).
-* `sae-back/` : Code source du serveur Express et du sous-dossier `recommendation-engine/` (FastAPI).
+* `SAE_S5-Frontend/` : Code source de l'interface utilisateur (React).
+* `SAE_S5-Backend/` : Code source du serveur Express et du sous-dossier `recommendation-engine/` (FastAPI).
 
 ---
+
 
 ## 🚀 Guide d'installation et de démarrage
 
-### 1. Cloner le projet (avec les submodules)
-Si vous clonez le projet pour la toute première fois, utilisez l'option `--recursive` pour récupérer automatiquement les sous-dossiers :
+Ce guide permet de lancer **Spotly** sur une machine locale, en suivant les étapes ci-dessous.
+
+### 📋 Prérequis
+
+Avant de commencer, assurez-vous d'avoir installé :
+
+- **Git** — Pour récupérer le projet.
+- **Docker Desktop** (avec Docker Compose) — Pour lancer la base de données, le backend et le moteur de recommandation.
+- **Node.js 22.12 ou supérieur** et **npm** — Pour lancer l'interface React.
+- **Une connexion Internet** — Pour récupérer les activités depuis OpenStreetMap.
+
+### 1. 📥 Cloner le projet
+
+Ouvrez un terminal et exécutez :
 
 ```bash
-git clone --recursive https://github.com/votre-compte/SAE_S5.git
+git clone --recurse-submodules https://github.com/krishna171826/SAE_S5.git
 cd SAE_S5
 ```
 
-> *Si le dépôt est déjà cloné sans les sous-modules, initialisez-les avec :*
+Cette commande récupère le dépôt principal ainsi que ses deux sous-modules : **Frontend** et **Backend**.
+
+> **Si le projet a déjà été cloné sans ses sous-modules :**
 > ```bash
 > git submodule update --init --recursive
 > ```
->
----
 
-## 🌿 Workflow de Développement & Collaboration (Git / GitHub)
+### 2. 🔧 Configurer l'environnement
 
-Pour travailler efficacement en équipe et éviter les conflits, nous adoptons le processus suivant :
-
-1. **Gestion des tâches (Issues) :** Pour toute nouvelle fonctionnalité ou correction, référez-vous à l'onglet **Issues** de GitHub pour identifier votre tâche.
-2. **Création d'une branche dédiée :** Ne codez jamais directement sur la branche principale (`main`). Créez une nouvelle branche pour votre fonctionnalité :
-   ```bash
-   git checkout -b feature/nom-de-la-fonctionnalite
-   ```
-3. **Développement et commit :** Effectuez vos modifications, testez-les localement, puis poussez votre branche sur GitHub :
-   ```bash
-   git add .
-   git commit -m "feat: ajout de la fonctionnalité X"
-   git push origin feature/nom-de-la-fonctionnalite
-   ```
-4. **Pull Request (PR) :** Une fois le travail terminé, ouvrez une **Pull Request (PR)** sur GitHub.
-5. **Validation et Fusion :** **Informez le chef d'équipe** que votre PR est prête. Il procédera à la relecture et effectuera le **`git merge`** sur la branche principale.
-
----
-
----
-
-### 2. Lancer l'infrastructure Backend & Base de données (avec Docker)
-Ce projet regroupe une base de données **PostgreSQL** avec l'extension **PostGIS** (indispensable pour la gestion des coordonnées géographiques et spatiales), un **backend Express**, et un **système de recommandation**. L'ensemble est orchestré via **Docker Compose** pour un lancement unifié en une seule commande.
+Depuis le dossier principal `SAE_S5`, créez le fichier `.env` :
 
 ```bash
-docker compose up --build
+printf 'POSTGRES_PASSWORD=Choisir_Un_Mot_De_Passe\n' > .env
 ```
 
-Cela va démarrer :
-* La base de données **PostgreSQL + PostGIS** sur le port .
-* Le moteur de recommandation **FastAPI (Python)** sur le port .
-* Le serveur **Express.js (Node.js)** sur le port .
+Ce fichier configure le mot de passe de PostgreSQL pour une utilisation locale.
 
-  ## Commandes utiles
+> ⚠️ Ce mot de passe est uniquement destiné aux tests locaux.
 
-- **Voir les logs en temps réel :**
-  ```bash
-  docker compose logs -f
-  ```
+### 3. 🐳 Démarrer les services Docker
 
-- **Arrêter proprement tous les services :**
-  ```bash
-  docker compose down
-  ```
+Assurez-vous que Docker Desktop est démarré.
 
-- **Arrêter et supprimer les volumes (attention, cela efface les données de la base) :**
-  ```bash
-  docker compose down -v
-  ```
-
----
-
-### 3. Lancer le Frontend en local
-Ouvrez un **nouveau terminal** sur votre machine (laissez Docker tourner dans le premier) pour lancer l'interface React :
+Toujours depuis le dossier principal `SAE_S5`, exécutez :
 
 ```bash
-cd sae-front
+docker compose up -d --build
+```
+
+Cette commande construit et démarre automatiquement les trois services :
+
+| Service | Technologie | Port |
+|---|---|---|
+| Base de données | PostgreSQL + PostGIS | `5433` |
+| Backend API | Node.js + Express | `3000` |
+| Moteur de recommandation | Python + FastAPI | `8000` |
+
+Pour vérifier que les conteneurs sont démarrés :
+
+```bash
+docker compose ps
+```
+
+
+### 4. 🗄️ Initialiser la base de données
+
+**Cette étape est indispensable lors de la première installation.**
+
+Assurez-vous que les services Docker sont démarrés avant de continuer.
+
+**1. Accéder au dossier Backend :**
+
+Depuis le dossier principal `SAE_S5` :
+
+```bash
+cd SAE_S5-Backend
+```
+
+**2. Installer les dépendances :**
+
+```bash
 npm install
+```
+
+**3. Configurer le fichier `.env` du Backend :**
+
+Copiez le fichier `.env.exemple` :
+
+```bash
+cp .env.exemple .env
+```
+
+Ouvrez ensuite le fichier `.env` et remplacez `VOTRE_MOT_DE_PASSE_ICI` par le mot de passe PostgreSQL défini à l'étape 2.
+
+Par exemple, si vous avez conservé le mot de passe proposé :
+
+```env
+DATABASE_URL=postgres://sae:Choisir_Un_Mot_De_Passe@localhost:5433/sae_s5
+```
+
+**4. Exécuter les migrations :**
+
+```bash
+npm run migrate up
+```
+
+Cette commande crée automatiquement les tables nécessaires au fonctionnement de Spotly : utilisateurs, activités, catégories, recherches et recommandations.
+
+> ✅ La base de données est maintenant initialisée.
+>
+> Les migrations déjà exécutées ne sont pas appliquées une deuxième fois.
+
+
+### 5. 💻 Lancer le frontend React
+
+Ouvrez un **deuxième terminal**, sans arrêter les services Docker.
+
+Depuis le dossier principal `SAE_S5` :
+
+```bash
+cd SAE_S5-Frontend
+npm ci
 npm run dev
 ```
+
+Le frontend est maintenant accessible à l'adresse :
+
+### 🌐 http://localhost:5173
+
+> Si le port `5173` est déjà utilisé, Vite peut proposer un autre port, comme `5174`. Utilisez alors l'adresse affichée dans le terminal.
+
+---
+
+## 🎯 Tester l'application
+
+Une fois Spotly ouvert dans le navigateur :
+
+1. **Prénom :** saisissez votre prénom.
+2. **Adresse :** indiquez une adresse à partir de laquelle rechercher des activités.
+3. **Catégories :** choisissez les activités souhaitées (Loisirs, Sport, Culture, Nature ou Restauration).
+4. **Rayon :** sélectionnez une distance de recherche.
+5. **Ambiance :** choisissez éventuellement Indoor ou Outdoor.
+6. Cliquez sur **Voir mes recommandations**.
+
+Spotly récupère les activités depuis OpenStreetMap, recherche les lieux situés dans le rayon choisi et les classe avec un algorithme de recommandation par score pondéré.
+
+> Les résultats dépendent des données disponibles dans OpenStreetMap. Si aucune activité n'est trouvée, essayez de sélectionner un rayon plus grand ou d'autres catégories.
+
+---
+
+## ✅ Vérifier le fonctionnement des API
+
+Vous pouvez vérifier que le backend et le moteur Python fonctionnent grâce à ces commandes :
+
+**Backend Express :**
+
+```bash
+curl http://localhost:3000/health
+```
+
+**Moteur Python FastAPI :**
+
+```bash
+curl http://localhost:8000/health
+```
+
+Les deux doivent retourner :
+
+```json
+{"status":"ok"}
+```
+
+---
+
+## 🛠️ Commandes utiles
+
+Toutes les commandes Docker suivantes sont à exécuter depuis le dossier principal `SAE_S5`.
+
+**Afficher les conteneurs :**
+
+```bash
+docker compose ps
+```
+
+**Afficher les logs :**
+
+```bash
+docker compose logs -f
+```
+
+**Redémarrer les services :**
+
+```bash
+docker compose up -d --build
+```
+
+**Arrêter les services :**
+
+```bash
+docker compose down
+```
+
+> ⚠️ Ne pas utiliser `docker compose down -v` pour un arrêt normal : cette commande supprime également le volume contenant les données PostgreSQL.
+
+---
+
+## 🌿 Workflow de développement (Git / GitHub)
+
+Le projet utilise GitHub pour organiser le travail en équipe.
+
+1. **Issues :** répartition et suivi des tâches.
+2. **Branches :** développement des fonctionnalités sur des branches dédiées.
+3. **Commits :** enregistrement des modifications.
+4. **Pull Requests :** relecture du code avant intégration.
+5. **Merge :** fusion des modifications validées dans `main`.
+
+Chaque sous-module dispose de son propre dépôt Git.
+
+---
+
+
